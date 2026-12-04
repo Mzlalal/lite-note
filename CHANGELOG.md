@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.5
+
+**简体中文**
+
+- 新增仅拉取当前分支，支持 Ctrl+T、标题栏获取按钮和远端更新蓝点。
+- 支持按工作区设置自动拉取频率。
+- 更新 macOS Dock 图标，保留人物并使用满幅蓝底。
+
+**English**
+
+- Pull updates for the current branch via Ctrl+T or the title bar, with a blue indicator when remote updates are available.
+- Configure automatic pull intervals per workspace.
+- Updated the macOS Dock icon with a full blue background behind the original character.
+
 ## 1.3.4
 
 **简体中文**
