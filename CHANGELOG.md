@@ -4,11 +4,15 @@
 
 **简体中文**
 
+- 自动检查新版，应用内提示并提供下载入口。
+
 - 新增仅拉取当前分支，支持 Ctrl+T、标题栏获取按钮和远端更新蓝点。
 - 支持按工作区设置自动拉取频率。
 - 更新 macOS Dock 图标，保留人物并使用满幅蓝底。
 
 **English**
+
+- Automatically checks for new releases and offers a download link in the app.
 
 - Pull updates for the current branch via Ctrl+T or the title bar, with a blue indicator when remote updates are available.
 - Configure automatic pull intervals per workspace.

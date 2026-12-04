@@ -1,3 +1,6 @@
+import { getVersion } from "@tauri-apps/api/app";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { availableRelease } from "./lib/releaseUpdate";
 import { tr } from "./i18n/core.ts";
 import { useLanguage } from "./i18n/react";
 import {
@@ -183,6 +186,45 @@ function editorAtDrop(el: Element | null): EditorView | null {
 
 function App() {
   useLanguage();
+  useEffect(() => {
+    if (getCurrentWindow().label !== "main") return;
+    let notified: string | undefined;
+    let request: AbortController | undefined;
+    const check = async () => {
+      if (request) return;
+      const controller = new AbortController();
+      request = controller;
+      const timeout = setTimeout(() => controller.abort(), 15_000);
+      try {
+        const release = await availableRelease(await getVersion(), controller.signal);
+        if (!release || controller.signal.aborted || release.version === notified) return;
+        const state = useAppStore.getState();
+        if (state.confirm || state.prompt || state.presentationActive || state.gitCredentialPrompt) return;
+        notified = release.version;
+        useAppStore.setState({
+          confirm: {
+            title: tr("发现新版本"),
+            message: tr("Lite Note {{0}} 已发布。", { 0: release.version }),
+            confirmLabel: tr("前往下载"),
+            tone: "primary",
+            onConfirm: () => openUrl(release.url),
+          },
+        });
+      } catch {
+        // Offline clients retry on the next scheduled check.
+      } finally {
+        clearTimeout(timeout);
+        request = undefined;
+      }
+    };
+    void check();
+    const timer = setInterval(() => void check(), 30 * 60_000);
+    return () => {
+      clearInterval(timer);
+      request?.abort();
+    };
+  }, []);
+
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
   const toggleSidebar = useAppStore((s) => s.toggleSidebar);
   const activeFilePath = useAppStore((s) => s.activeFilePath);
