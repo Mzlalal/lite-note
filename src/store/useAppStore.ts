@@ -89,6 +89,7 @@ import {
   commitSelected,
   countUntracked,
   stageOnly,
+  pullCurrentBranch,
   syncWorkspace,
   type CommitFile,
   type CommitMessageProvider,
@@ -745,6 +746,7 @@ interface AppState {
   /** Run a full git sync of the current workspace (main windows only).
    *  `auto` marks the timer's run, which skips committing when the workspace
    *  is in manual-commit mode (SyncConfig.autoCommit = false). */
+  pullRemote: () => Promise<void>;
   syncNow: (opts?: { auto?: boolean }) => Promise<void>;
   /** Internal: run one sync task with the shared status, file reload and
    *  conflict handling; resolves to whether it succeeded. */
@@ -3709,6 +3711,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     const gitInfo = await getGitInfo(workspacePath);
     // Workspace may have changed while we probed.
     if (get().workspacePath === workspacePath) set({ gitInfo });
+  },
+
+  pullRemote: async () => {
+    await get().runSyncTask((path) =>
+      pullCurrentBranch(path, readGlobalProxy(), get().requestGitCredential),
+    );
   },
 
   syncNow: async (opts) => {

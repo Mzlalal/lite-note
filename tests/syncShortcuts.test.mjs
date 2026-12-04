@@ -23,6 +23,7 @@ function load(platform) {
   const keys = module('src/lib/codemirror/keybindings.ts', {
     '@codemirror/view': { keymap: { of: value => value } },
     '@codemirror/commands': { defaultKeymap: [], historyKeymap: [] },
+    '@codemirror/language': {},
     '@codemirror/search': { searchKeymap: [] },
     './markdownActions': { MARKDOWN_ACTIONS: {} }, './searchPanel': {},
   });
@@ -140,4 +141,13 @@ test('history shortcuts follow the menu availability for text and image files', 
   state.activeFilePath = '/repo/note.md';
   assert.equal(handler(event('Win32', 'y'), state), true);
   assert.deepEqual(calls, ['openHistory']);
+});
+
+test('Ctrl+T pulls only on macOS and Windows', () => {
+  for (const platform of ['MacIntel', 'Win32']) {
+    const { handler } = load(platform);
+    const { state, calls } = fixture({ pullRemote: async () => calls.push('pullRemote') });
+    assert.equal(handler(event(platform, 't', false, { ctrlKey: true, metaKey: false }), state), true);
+    assert.deepEqual(calls, ['pullRemote']);
+  }
 });

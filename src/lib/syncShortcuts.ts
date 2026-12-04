@@ -7,7 +7,7 @@ type SyncShortcutState = Pick<State,
   "workspacePath" | "gitInfo" | "editorKeybindings" | "presentationActive" | "loadingWorkspace" |
   "prompt" | "confirm" | "gitCredentialPrompt" | "history" | "manualSyncOpen" | "branchManagerOpen" |
   "syncState" | "branchTaskBusy" | "vaultRotationBusy" | "activeFilePath" |
-  "syncNow" | "setManualSyncOpen" | "openHistory" | "setBranchManagerOpen"
+  "pullRemote" | "syncNow" | "setManualSyncOpen" | "openHistory" | "setBranchManagerOpen"
 >;
 
 /** Capture before the editor keymap, while leaving text fields and modals alone. */
@@ -27,6 +27,7 @@ export function handleSyncShortcut(event: KeyboardEvent, state: SyncShortcutStat
   event.preventDefault();
   event.stopPropagation();
   switch (command.id) {
+    case "pullRemote": void state.pullRemote(); break;
     case "syncNow": void state.syncNow(); break;
     case "manualSync": state.setManualSyncOpen(true); break;
     case "openHistory": state.openHistory(); break;

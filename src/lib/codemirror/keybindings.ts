@@ -166,6 +166,7 @@ export const EDITOR_COMMANDS: EditorCommandDef[] = [
  * override map (and conflict checks) with the editor commands.
  */
 export const SYNC_COMMANDS: ShortcutDef[] = [
+  { id: "pullRemote", get label() { return tr("仅拉取"); }, get desc() { return tr("拉取当前分支的远端更新"); }, defaultKey: "Ctrl-t" },
   { id: "syncNow", get label() { return tr("立即同步"); }, get desc() { return tr("提交当前改动并同步仓库"); }, defaultKey: "Mod-Shift-k" },
   { id: "manualSync", get label() { return tr("手动同步"); }, get desc() { return tr("选择要提交的文件并编辑提交文案"); }, defaultKey: "Mod-k" },
   { id: "openHistory", get label() { return tr("历史记录"); }, get desc() { return tr("查看当前文件或项目的历史记录"); }, defaultKey: "Mod-Alt-y" },

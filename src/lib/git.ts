@@ -926,6 +926,31 @@ export type CommitMessageProvider = (dir: string) => Promise<string>;
  * failure stops while those changes remain safely staged in the working tree.
  * Without a remote this is just the commit step (local snapshot).
  */
+export async function pullCurrentBranch(
+  dir: string,
+  proxy?: string,
+  credentialProvider?: GitCredentialProvider,
+): Promise<SyncResult> {
+  const remoteUrl = await getRemoteUrl(dir);
+  if (!remoteUrl) throw new Error(tr("请先关联远程仓库"));
+  const branch = await getCurrentBranch(dir);
+  if (!branch || branch === "HEAD") throw new Error(tr("请先切换到本地分支"));
+  const before = await gitRun(dir, ["rev-parse", "--verify", "HEAD"]);
+  const result = await runNetworkGitWithPrompt(
+    dir, withProxy(proxy, ["pull", "--ff-only", "--no-rebase", "--no-autostash", "origin", `refs/heads/${branch}`]),
+    remoteUrl, credentialProvider, { current: null },
+  );
+  if (result.code !== 0) throw new Error(friendlyGitError(result.stderr));
+  const after = await gitOk(dir, ["rev-parse", "--verify", "HEAD"]);
+  const changed = before.stdout.trim() !== after.stdout.trim();
+  return {
+    ok: true,
+    conflictFiles: [],
+    changed,
+    message: changed ? tr("已拉取当前分支更新") : tr("已是最新，无需同步"),
+  };
+}
+
 export async function syncWorkspace(
   dir: string,
   proxy?: string,

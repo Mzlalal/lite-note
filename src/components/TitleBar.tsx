@@ -493,6 +493,11 @@ function SyncMenu({
             {syncing ? tr("同步中…") : tr("立即同步")}
             <span className="ml-auto whitespace-nowrap text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>{commandKeyLabel("syncNow", shortcuts)}</span>
           </button>
+          <button role="menuitem" className={itemClass} disabled={syncing || branchBusy} onClick={() => choose(() => void useAppStore.getState().pullRemote())}>
+            <SyncIcon size={15} active={false} />
+            {tr("仅拉取")}
+            <span className="ml-auto whitespace-nowrap text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>{commandKeyLabel("pullRemote", shortcuts)}</span>
+          </button>
           <button role="menuitem" className={itemClass} disabled={syncing || branchBusy} onClick={() => choose(onManualSync)}>
             <ListChecks size={15} />
             {tr("手动同步")}
