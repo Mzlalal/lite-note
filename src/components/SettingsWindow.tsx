@@ -1239,6 +1239,21 @@ function ConnectedSection({
       </Card>
 
       <Card>
+        <Row title={tr("自动拉取")} desc={tr("定时拉取当前分支的远端更新")}>
+          <Toggle checked={config.autoPull} onChange={(autoPull) => updateConfig({ autoPull })} />
+        </Row>
+        {config.autoPull && (
+          <Row title={tr("拉取间隔")}>
+            <Stepper
+              value={config.pullIntervalMin}
+              min={1}
+              max={60}
+              step={1}
+              format={(v) => tr("{{0}}分钟", { 0: v })}
+              onChange={(pullIntervalMin) => updateConfig({ pullIntervalMin })}
+            />
+          </Row>
+        )}
         <Row title={tr("自动同步")} desc={tr("按固定间隔在后台自动执行同步")}>
           <Toggle checked={config.autoSync} onChange={(autoSync) => updateConfig({ autoSync })} />
         </Row>

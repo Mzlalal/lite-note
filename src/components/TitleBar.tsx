@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Bot,
+  Download,
   History,
   ListChecks,
   GitBranch,
@@ -37,7 +38,7 @@ function countWords(text: string): number {
  * `leftWidth` is the current sidebar width (0 when collapsed/narrow) so the
  * two zones line up with the panes below.
  */
-export function TitleBar({ leftWidth }: { leftWidth: number }) {
+export function TitleBar({ leftWidth, remoteHasUpdates = false }: { leftWidth: number; remoteHasUpdates?: boolean }) {
   useLanguage();
   const activeFilePath = useAppStore((s) => s.activeFilePath);
   const content = useAppStore((s) => s.content);
@@ -160,6 +161,19 @@ export function TitleBar({ leftWidth }: { leftWidth: number }) {
               dialog includes current-file and global tabs; with no file open,
               it opens directly to global history. File-level diff/rollback is
               text-only, so the entry is disabled for images. */}
+          {showSyncBtn && workspacePath && gitInfo?.remoteUrl && gitInfo.branch && gitInfo.branch !== "HEAD" && (
+            <button
+              type="button"
+              className="relative flex h-7 w-7 items-center justify-center rounded hover:bg-[var(--hover)] disabled:opacity-50"
+              title={tr(remoteHasUpdates ? "远端有更新" : "获取")}
+              aria-label={tr(remoteHasUpdates ? "获取远端更新" : "获取")}
+              disabled={syncState === "syncing" || branchTaskBusy}
+              onClick={() => void useAppStore.getState().pullRemote()}
+            >
+              <Download size={15} />
+              {remoteHasUpdates && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-blue-500" />}
+            </button>
+          )}
           {showSyncBtn && workspacePath && gitInfo?.isRepo && (
             <SyncMenu
               syncState={syncState}

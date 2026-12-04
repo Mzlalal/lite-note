@@ -369,6 +369,8 @@ export interface ToastRequest {
  *  proxy and the commit-message settings are global (shared by all
  *  workspaces) — see readGlobalProxy / readCommitMessageConfig. */
 export interface SyncConfig {
+  autoPull: boolean;
+  pullIntervalMin: number;
   autoSync: boolean;
   intervalMin: number;
   /** false = auto-sync only pulls and pushes; commits come from 手动同步. */
@@ -990,7 +992,7 @@ export const SETTINGS_CONTEXT_EVENT = "settings:context";
 const LEGACY_SYNC_CONFIG_PREFIX = "idea-note:sync:";
 const SYNC_INTERVAL_MIN = 1;
 const SYNC_INTERVAL_MAX = 60;
-const DEFAULT_SYNC_CONFIG: SyncConfig = { autoSync: false, intervalMin: 10, autoCommit: true, autoAddNew: true };
+const DEFAULT_SYNC_CONFIG: SyncConfig = { autoPull: false, pullIntervalMin: 10, autoSync: false, intervalMin: 10, autoCommit: true, autoAddNew: true };
 const DEFAULT_COMMIT_MESSAGE_CONFIG: CommitMessageConfig = {
   mode: "default",
   model: null,
@@ -1095,6 +1097,10 @@ function normalizeSyncConfig(parsed: unknown): SyncConfig {
   if (!parsed || typeof parsed !== "object") return DEFAULT_SYNC_CONFIG;
   const p = parsed as Partial<SyncConfig>;
   return {
+    autoPull: p.autoPull === true,
+    pullIntervalMin: typeof p.pullIntervalMin === "number" && Number.isFinite(p.pullIntervalMin)
+      ? Math.min(SYNC_INTERVAL_MAX, Math.max(SYNC_INTERVAL_MIN, Math.round(p.pullIntervalMin)))
+      : DEFAULT_SYNC_CONFIG.pullIntervalMin,
     autoSync: typeof p.autoSync === "boolean" ? p.autoSync : false,
     intervalMin:
       typeof p.intervalMin === "number"

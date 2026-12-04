@@ -33,6 +33,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BottomPanel } from "./components/Panels/BottomPanel";
 import { RightPanel } from "./components/Panels/RightPanel";
 import { RunPanel } from "./components/Panels/RunOutputPanel";
+import { hasRemoteBranchUpdates } from "./lib/git";
 import { TitleBar } from "./components/TitleBar";
 import { PromptModal } from "./components/PromptModal";
 import { ConfirmModal } from "./components/ConfirmModal";
@@ -47,6 +48,7 @@ import {
   PRESENTATION_SCALE_DEFAULT,
   PRESENTATION_SCALE_STEP,
   useAppStore,
+  readGlobalProxy,
 } from "./store/useAppStore";
 import {
   basename,
@@ -501,6 +503,53 @@ function App() {
     );
     return () => clearInterval(id);
   }, [workspacePath, gitSyncReady, syncConfig.autoSync, syncConfig.intervalMin]);
+
+  const remoteUrl = useAppStore((s) => s.gitInfo?.remoteUrl);
+  const branch = useAppStore((s) => s.gitInfo?.branch);
+  const syncState = useAppStore((s) => s.syncState);
+  const remoteBranchKey = JSON.stringify([workspacePath, remoteUrl, branch]);
+  const [updatedBranchKey, setUpdatedBranchKey] = useState<string | null>(null);
+  const remoteHasUpdates = updatedBranchKey === remoteBranchKey;
+  useEffect(() => {
+    if (!workspacePath || !remoteUrl || !branch || branch === "HEAD") {
+      setUpdatedBranchKey(null);
+      return;
+    }
+    let disposed = false;
+    let checking = false;
+    const check = async () => {
+      const state = useAppStore.getState();
+      if (checking || state.syncState === "syncing" || state.branchTaskBusy ||
+          state.loadingWorkspace || state.workspacePath !== workspacePath) return;
+      checking = true;
+      try {
+        const available = await hasRemoteBranchUpdates(workspacePath, branch, remoteUrl, readGlobalProxy());
+        if (!disposed) setUpdatedBranchKey(available ? remoteBranchKey : null);
+      } catch {
+        // Explicit pulls report network and authentication failures.
+      } finally {
+        checking = false;
+      }
+    };
+    void check();
+    const timer = setInterval(() => void check(), 60_000);
+    return () => {
+      disposed = true;
+      clearInterval(timer);
+    };
+  }, [workspacePath, remoteUrl, branch, syncState, remoteBranchKey]);
+  useEffect(() => {
+    if (!workspacePath || !remoteUrl || !branch || branch === "HEAD" || !syncConfig.autoPull) return;
+    const timer = setInterval(() => {
+      const state = useAppStore.getState();
+      if (!state.loadingWorkspace && !state.manualSyncOpen && !state.branchManagerOpen &&
+          !state.prompt && !state.confirm && !state.gitCredentialPrompt &&
+          state.workspacePath === workspacePath && state.gitInfo?.branch === branch) {
+        void state.pullRemote();
+      }
+    }, syncConfig.pullIntervalMin * 60_000);
+    return () => clearInterval(timer);
+  }, [workspacePath, remoteUrl, branch, syncConfig.autoPull, syncConfig.pullIntervalMin]);
 
   const projectTabs = useProjectTabs();
   const [width, setWidth] = useState(260);
@@ -961,7 +1010,7 @@ function App() {
       }
     >
       {/* Custom draggable title bar (native title is hidden). */}
-      {!presentationActive && <TitleBar leftWidth={leftWidth} />}
+      {!presentationActive && <TitleBar leftWidth={leftWidth} remoteHasUpdates={remoteHasUpdates} />}
       <AppToast />
 
       <div className="relative flex min-h-0 flex-1">

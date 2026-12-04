@@ -926,6 +926,18 @@ export type CommitMessageProvider = (dir: string) => Promise<string>;
  * failure stops while those changes remain safely staged in the working tree.
  * Without a remote this is just the commit step (local snapshot).
  */
+export async function hasRemoteBranchUpdates(
+  dir: string,
+  branch: string,
+  remoteUrl: string,
+  proxy?: string,
+): Promise<boolean> {
+  const fetched = await runNetworkGit(dir, withProxy(proxy, ["fetch", "--prune", "origin"]), remoteUrl, null);
+  if (fetched.code !== 0) throw new Error(friendlyGitError(fetched.stderr));
+  if (await getCurrentBranch(dir) !== branch || !(await remoteBranchExists(dir, branch))) return false;
+  return (await behindCount(dir, branch)) > 0;
+}
+
 export async function pullCurrentBranch(
   dir: string,
   proxy?: string,
